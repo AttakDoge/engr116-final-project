@@ -25,6 +25,12 @@ DEFAULT_DATA = {
     'last_outcome': 'win'
 }
 
+buttons = {}
+first_click = True
+rows = 10
+columns = 10
+mines = 10
+
 def get_svg_icon(filename: str, size=38):
     # Returns the svg called filename, will still require conversion to a tkinter compatible object
     if filename == "":
@@ -148,10 +154,107 @@ def make_grid(rows=10, columns=10, mines=10):
 
     return grid, reveal
 
-def button_click():
-    print("clicked")
+def button_click(row, col):
+    #print("("+str(row)+", "+str(col)+")")
+    global grid
+    global revealed
+    global buttons
+    global icons
+    global first_click
 
-def draw_grid(grid_frame: tk.Frame, to_draw):
+    if not revealed[row][col] == 9:
+        return
+    if first_click:
+        if grid[row][col] == 12: # could be possibly improved by making it so that you start with open area?
+            grid, revealed = make_grid(rows, columns, mines)
+            button_click(row, col)
+        else:
+            first_click = False
+            revealed[row][col] = grid[row][col]
+            new_image = icons[revealed[row][col]]
+            buttons[(row, col)].config(image=new_image)
+            buttons[(row, col)].image = new_image
+            return
+    else:
+        revealed[row][col] = grid[row][col]
+        new_image = icons[revealed[row][col]]
+        buttons[(row, col)].config(image=new_image)
+        buttons[(row, col)].image = new_image
+
+    if grid[row][col] == 0: # uncover tiles around if there is no mine nearby
+        if len(grid) == 1:
+            if col == 0: # use try and except here in case outlandish boards are used
+                try: button_click(row, col+1)
+                except:
+                    pass
+            elif col == len(grid[0]) - 1:
+                try: button_click(row, col-1)
+                except:
+                    pass
+            else:
+                button_click(row, col+1)
+                button_click(row, col-1)
+        elif row == 0:
+            if len(grid[0]) == 1:
+                button_click(row + 1, col)
+            elif col == 0:
+                button_click(row, col + 1)
+                button_click(row + 1, col)
+                button_click(row + 1, col + 1)
+            elif col == len(grid[0]) - 1:
+                button_click(row, col - 1)
+                button_click(row + 1, col)
+                button_click(row + 1, col - 1)
+            else:
+                button_click(row, col + 1)
+                button_click(row + 1, col)
+                button_click(row + 1, col + 1)
+                button_click(row, col - 1)
+                button_click(row + 1, col - 1)
+        elif row == len(grid) - 1:
+            if len(grid[0]) == 1:
+                button_click(row - 1, col)
+            elif col == 0:
+                button_click(row, col + 1)
+                button_click(row - 1, col)
+                button_click(row - 1, col + 1)
+            elif col == len(grid[0]) - 1:
+                button_click(row, col - 1)
+                button_click(row - 1, col)
+                button_click(row - 1, col - 1)
+            else:
+                button_click(row, col + 1)
+                button_click(row - 1, col)
+                button_click(row - 1, col + 1)
+                button_click(row, col - 1)
+                button_click(row - 1, col - 1)
+        elif len(grid[0]) == 1:
+            button_click(row - 1, col)
+            button_click(row + 1, col)
+        elif col == 0:
+            button_click(row, col + 1)
+            button_click(row + 1, col)
+            button_click(row + 1, col + 1)
+            button_click(row - 1, col)
+            button_click(row - 1, col + 1)
+        elif col == len(grid[0]) - 1:
+            button_click(row, col - 1)
+            button_click(row - 1, col)
+            button_click(row - 1, col - 1)
+            button_click(row + 1, col)
+            button_click(row + 1, col - 1)
+        else:
+            button_click(row, col + 1)
+            button_click(row, col - 1)
+            button_click(row - 1, col)
+            button_click(row + 1, col)
+            button_click(row - 1, col + 1)
+            button_click(row - 1, col - 1)
+            button_click(row + 1, col + 1)
+            button_click(row + 1, col - 1)
+
+
+def init_draw_grid(grid_frame: tk.Frame, to_draw):
     for child in grid_frame.winfo_children():
         child.destroy()
         
@@ -163,19 +266,15 @@ def draw_grid(grid_frame: tk.Frame, to_draw):
 
     for row in range(len(to_draw)):
         for col in range(len(to_draw[0])):
-            #image = ImageTk.PhotoImage(data=icons[to_draw[row][col]])
             image = icons[to_draw[row][col]]
-            btn = tk.Button(grid_frame, image=image, relief="flat", borderwidth=0, highlightthickness=0, command=button_click)
+            btn = tk.Button(grid_frame, image=image, relief="flat", borderwidth=0, highlightthickness=0, command=lambda r=row, c=col: button_click(r, c))
             btn.image = image
             btn.grid(row=row, column=col)
-            #btn.bind("<Button-1>", button_click)
+            buttons[(row, col)] = btn
 
 init()
 
-rows = 10
-columns = 10
-
-grid, revealed = make_grid(rows, columns)
+grid, revealed = make_grid(rows, columns, mines)
 '''
 for x in range(10):
     for y in range(10):
@@ -195,6 +294,6 @@ root.geometry(str(width)+"x"+str(height))
 game_frame = tk.Frame(root)
 game_frame.pack(padx=76, pady=76)
 
-draw_grid(game_frame, grid)
+init_draw_grid(game_frame, revealed)
 
 root.mainloop()
