@@ -32,6 +32,7 @@ rows = 10
 columns = 10
 mines = 10
 game_active = True
+tiles_left = 0
 
 def get_svg_icon(filename: str, size=38):
     # Returns the svg called filename, will still require conversion to a tkinter compatible object
@@ -90,6 +91,8 @@ def restart_game():
     first_click = True
 
 def make_grid(rows=10, columns=10, mines=10):
+    global tiles_left
+
     if rows*columns <= mines:
         raise ValueError("Not enough grid blocks to fit the specified number of mines")
     grid = [[0 for _ in range(columns)] for _ in range(rows)]
@@ -176,6 +179,7 @@ def make_grid(rows=10, columns=10, mines=10):
                     if grid[x-1][y-1] == 12: mine_count += 1
             grid[x][y] = mine_count
 
+    tiles_left = (rows * columns) - mines
     return grid, reveal
 
 def press_surrounding_tiles(row, col):
@@ -265,6 +269,7 @@ def button_click(row, col):
     global icons
     global first_click
     global game_active
+    global tiles_left
 
     if not(revealed[row][col] == 9) or not(game_active):
         return
@@ -279,6 +284,7 @@ def button_click(row, col):
             buttons[(row, col)].config(image=new_image)
             buttons[(row, col)].image = new_image
             press_surrounding_tiles(row, col)
+            tiles_left -= 1
             return
     elif grid[row][col] == 12:
         game_active = False
@@ -288,16 +294,17 @@ def button_click(row, col):
         for x in range(len(grid)): # reveal locations of all mines, xy due to row & col already existing
             for y in range(len(grid[0])):
                 if grid[x][y] == 12:
+                    revealed[x][y] = 12
                     buttons[(x, y)].config(image=mines_image)
                     buttons[(x, y)].image = mines_image
 
+        revealed[row][col] = 13
         buttons[(row, col)].config(image=fail_image) # set the one clicked on as fail
         buttons[(row, col)].image = fail_image
 
         play_again = messagebox.askyesno("Fail!", "You lose! Would you like to play again?")
         if play_again:
             restart_game()
-            return
         return
     else:
         revealed[row][col] = grid[row][col]
@@ -305,7 +312,15 @@ def button_click(row, col):
         buttons[(row, col)].config(image=new_image)
         buttons[(row, col)].image = new_image
 
+    tiles_left -= 1
     press_surrounding_tiles(row, col)
+    if tiles_left <= 0:
+        game_active = False
+        play_again = messagebox.askyesno("Win!", "You win! Would you like to play again?")
+        if play_again:
+            restart_game()
+        return
+    print(tiles_left)
 
 
 def init_draw_grid(grid_frame: tk.Frame, to_draw):
