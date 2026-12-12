@@ -1,5 +1,6 @@
 from hidpi_tk import DPIAwareTk
 import tkinter as tk
+from tkinter import messagebox
 import os
 import io
 import json
@@ -30,6 +31,7 @@ first_click = True
 rows = 10
 columns = 10
 mines = 10
+game_active = True
 
 def get_svg_icon(filename: str, size=38):
     # Returns the svg called filename, will still require conversion to a tkinter compatible object
@@ -64,6 +66,28 @@ def preload_icons():
         tk_image = ImageTk.PhotoImage(data=png)
         icons.append(tk_image)
     
+def restart_game():
+    # list global variables needed
+    global game_active
+    global grid
+    global revealed
+    global mines
+    global rows
+    global columns
+    global first_click
+    global game_frame
+    global width
+    global height
+    global root
+
+    width = columns * 38 * 2
+    height = rows * 38 * 2
+    root.geometry(str(width)+"x"+str(height))
+
+    grid, revealed = make_grid(rows, columns, mines)
+    init_draw_grid(game_frame, revealed)
+    game_active = True
+    first_click = True
 
 def make_grid(rows=10, columns=10, mines=10):
     if rows*columns <= mines:
@@ -154,32 +178,8 @@ def make_grid(rows=10, columns=10, mines=10):
 
     return grid, reveal
 
-def button_click(row, col):
-    #print("("+str(row)+", "+str(col)+")")
+def press_surrounding_tiles(row, col):
     global grid
-    global revealed
-    global buttons
-    global icons
-    global first_click
-
-    if not revealed[row][col] == 9:
-        return
-    if first_click:
-        if grid[row][col] == 12: # could be possibly improved by making it so that you start with open area?
-            grid, revealed = make_grid(rows, columns, mines)
-            button_click(row, col)
-        else:
-            first_click = False
-            revealed[row][col] = grid[row][col]
-            new_image = icons[revealed[row][col]]
-            buttons[(row, col)].config(image=new_image)
-            buttons[(row, col)].image = new_image
-            return
-    else:
-        revealed[row][col] = grid[row][col]
-        new_image = icons[revealed[row][col]]
-        buttons[(row, col)].config(image=new_image)
-        buttons[(row, col)].image = new_image
 
     if grid[row][col] == 0: # uncover tiles around if there is no mine nearby
         if len(grid) == 1:
@@ -252,6 +252,51 @@ def button_click(row, col):
             button_click(row - 1, col - 1)
             button_click(row + 1, col + 1)
             button_click(row + 1, col - 1)
+
+
+
+def button_click(row, col):
+    #print("("+str(row)+", "+str(col)+")") # debug
+    # global variables so that we can access them here
+    global grid
+    global revealed
+    global buttons
+    global mines
+    global icons
+    global first_click
+    global game_active
+
+    if not(revealed[row][col] == 9) or not(game_active):
+        return
+    if first_click:
+        if grid[row][col] == 12: # could be possibly improved by making it so that you start with open area?
+            grid, revealed = make_grid(rows, columns, mines)
+            button_click(row, col)
+        else:
+            first_click = False
+            revealed[row][col] = grid[row][col]
+            new_image = icons[revealed[row][col]]
+            buttons[(row, col)].config(image=new_image)
+            buttons[(row, col)].image = new_image
+            press_surrounding_tiles(row, col)
+            return
+    elif grid[row][col] == 12:
+        game_active = False
+        new_image = icons[13]
+        buttons[(row, col)].config(image=new_image)
+        buttons[(row, col)].image = new_image
+        play_again = messagebox.askyesno("Fail!", "You lose! Would you like to play again?")
+        if play_again:
+            restart_game()
+            return
+        return
+    else:
+        revealed[row][col] = grid[row][col]
+        new_image = icons[revealed[row][col]]
+        buttons[(row, col)].config(image=new_image)
+        buttons[(row, col)].image = new_image
+
+    press_surrounding_tiles(row, col)
 
 
 def init_draw_grid(grid_frame: tk.Frame, to_draw):
