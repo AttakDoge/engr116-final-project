@@ -10,3 +10,5 @@ Made on Python 3.12.3
 Requirements:
 platformdirs
 hidpi-tk
+pillow
+cairosvg
