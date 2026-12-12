@@ -1,3 +1,2 @@
-test.py
+test*.py
 .venv
-icons/icon_extract.py
