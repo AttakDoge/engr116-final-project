@@ -282,9 +282,18 @@ def button_click(row, col):
             return
     elif grid[row][col] == 12:
         game_active = False
-        new_image = icons[13]
-        buttons[(row, col)].config(image=new_image)
-        buttons[(row, col)].image = new_image
+        fail_image = icons[13]
+        mines_image = icons[12]
+
+        for x in range(len(grid)): # reveal locations of all mines, xy due to row & col already existing
+            for y in range(len(grid[0])):
+                if grid[x][y] == 12:
+                    buttons[(x, y)].config(image=mines_image)
+                    buttons[(x, y)].image = mines_image
+
+        buttons[(row, col)].config(image=fail_image) # set the one clicked on as fail
+        buttons[(row, col)].image = fail_image
+
         play_again = messagebox.askyesno("Fail!", "You lose! Would you like to play again?")
         if play_again:
             restart_game()
