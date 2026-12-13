@@ -257,7 +257,30 @@ def press_surrounding_tiles(row, col):
             button_click(row + 1, col + 1)
             button_click(row + 1, col - 1)
 
+def btn_right_click(event, row, col):
+    global game_active
+    global first_click
+    global revealed
 
+    print(str(event.x) + " " + str(event.y))
+    print(str(event.widget.winfo_width()) + " " + str(event.widget.winfo_height()))
+
+    if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height() and game_active == True and not(first_click):
+        if revealed[row][col] == 9:
+            flag_image = icons[10]
+            revealed[row][col] = 10
+            buttons[(row, col)].config(image=flag_image)
+            buttons[(row, col)].image = flag_image
+        elif revealed[row][col] == 10:
+            question_image = icons[11]
+            revealed[row][col] = 11
+            buttons[(row, col)].config(image=question_image)
+            buttons[(row, col)].image = question_image
+        elif revealed[row][col] == 11:
+            unopen_image = icons[9]
+            revealed[row][col] = 9
+            buttons[(row, col)].config(image=unopen_image)
+            buttons[(row, col)].image = unopen_image
 
 def button_click(row, col):
     #print("("+str(row)+", "+str(col)+")") # debug
@@ -320,7 +343,6 @@ def button_click(row, col):
         if play_again:
             restart_game()
         return
-    print(tiles_left)
 
 
 def init_draw_grid(grid_frame: tk.Frame, to_draw):
@@ -338,6 +360,8 @@ def init_draw_grid(grid_frame: tk.Frame, to_draw):
             image = icons[to_draw[row][col]]
             btn = tk.Button(grid_frame, image=image, relief="flat", borderwidth=0, highlightthickness=0, command=lambda r=row, c=col: button_click(r, c))
             btn.image = image
+            btn.bind("<ButtonRelease-3>", lambda event, r=row, c=col: btn_right_click(event, r, c))
+            btn.bind("<ButtonRelease-2>", lambda event, r=row, c=col: btn_right_click(event, r, c)) # heard it will also be like this for specific users
             btn.grid(row=row, column=col)
             buttons[(row, col)] = btn
 
