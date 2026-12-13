@@ -33,7 +33,7 @@ columns = 10
 mines = 10
 game_active = True
 tiles_left = 0
-dialog_active = False
+#dialog_active = False
 
 def get_svg_icon(filename: str, size=38):
     # Returns the svg called filename, will still require conversion to a tkinter compatible object
@@ -103,11 +103,11 @@ def make_grid(rows=10, columns=10, mines=10):
     grid = [[0 for _ in range(columns)] for _ in range(rows)]
     reveal = [[9 for _ in range(columns)] for _ in range(rows)]
     mines_left = mines
-    while mines_left > 0:
+    while mines_left >= 0:
         row = random.randint(0, rows-1)
         col = random.randint(0, columns-1)
-        if grid[row][col] == -1:
-            mines_left += 1
+        if grid[row][col] == 12:
+            continue
         grid[random.randint(0, rows-1)][random.randint(0,columns-1)] = 12
         mines_left -= 1
     for x in range(rows):
@@ -263,20 +263,35 @@ def press_surrounding_tiles(row, col):
             button_click(row + 1, col - 1)
 
 def check():
-    global dialog_active
+    #global dialog_active
     global game_active
     global tiles_left
+
+    #counter = 0
+    #for x in revealed:
+    #    for y in x:
+    #        if y == 9 or y == 10 or y == 11:
+    #            counter += 1
+    #print(str(tiles_left) + " " + str(counter - mines))
     
-    if dialog_active:
-        return
+    #if dialog_active:
+    #    return
     if tiles_left <= 0:
-        dialog_active = True
+        #dialog_active = True
         game_active = False
+        flag_image = icons[10]
+        for x in range(len(grid)): # reveal locations of all mines by flagging
+            for y in range(len(grid[0])):
+                if grid[x][y] == 12:
+                    revealed[x][y] = 10
+                    buttons[(x, y)].config(image=flag_image)
+                    buttons[(x, y)].image = flag_image
         play_again = messagebox.askyesno("Win!", "You win! Would you like to play again?")
         if play_again:
             restart_game()
-        dialog_active = False
+        #dialog_active = False
         return
+        
 
 def btn_right_click(event, row, col):
     global game_active
