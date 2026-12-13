@@ -102,14 +102,22 @@ def make_grid(rows=10, columns=10, mines=10):
         raise ValueError("Not enough grid blocks to fit the specified number of mines")
     grid = [[0 for _ in range(columns)] for _ in range(rows)]
     reveal = [[9 for _ in range(columns)] for _ in range(rows)]
-    mines_left = mines
-    while mines_left >= 0:
+    mine_count = 0
+    while mine_count < mines:
         row = random.randint(0, rows-1)
         col = random.randint(0, columns-1)
         if grid[row][col] == 12:
             continue
         grid[random.randint(0, rows-1)][random.randint(0,columns-1)] = 12
-        mines_left -= 1
+
+        counter = 0
+        for x in grid:
+            for y in x:
+                if y == 12:
+                    counter += 1
+        mine_count = counter
+        #print(str(counter) + " " + str(mines - counter))
+
     for x in range(rows):
         for y in range(columns):
             mine_count = 0
