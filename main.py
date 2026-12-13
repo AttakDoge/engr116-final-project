@@ -33,6 +33,7 @@ columns = 10
 mines = 10
 game_active = True
 tiles_left = 0
+dialog_active = False
 
 def get_svg_icon(filename: str, size=38):
     # Returns the svg called filename, will still require conversion to a tkinter compatible object
@@ -86,6 +87,10 @@ def restart_game():
     root.geometry(str(width)+"x"+str(height))
 
     grid, revealed = make_grid(rows, columns, mines)
+    #for x in range(10):
+    #    for y in range(10):
+    #        print(str(grid[x][y]) + " ", end="")
+    #    print()
     init_draw_grid(game_frame, revealed)
     game_active = True
     first_click = True
@@ -257,13 +262,29 @@ def press_surrounding_tiles(row, col):
             button_click(row + 1, col + 1)
             button_click(row + 1, col - 1)
 
+def check():
+    global dialog_active
+    global game_active
+    global tiles_left
+    
+    if dialog_active:
+        return
+    if tiles_left <= 0:
+        dialog_active = True
+        game_active = False
+        play_again = messagebox.askyesno("Win!", "You win! Would you like to play again?")
+        if play_again:
+            restart_game()
+        dialog_active = False
+        return
+
 def btn_right_click(event, row, col):
     global game_active
     global first_click
     global revealed
 
-    print(str(event.x) + " " + str(event.y))
-    print(str(event.widget.winfo_width()) + " " + str(event.widget.winfo_height()))
+    #print(str(event.x) + " " + str(event.y))
+    #print(str(event.widget.winfo_width()) + " " + str(event.widget.winfo_height()))
 
     if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height() and game_active == True and not(first_click):
         if revealed[row][col] == 9:
@@ -282,7 +303,7 @@ def btn_right_click(event, row, col):
             buttons[(row, col)].config(image=unopen_image)
             buttons[(row, col)].image = unopen_image
 
-def button_click(row, col):
+def button_click(row, col, no_check=True):
     #print("("+str(row)+", "+str(col)+")") # debug
     # global variables so that we can access them here
     global grid
@@ -337,12 +358,8 @@ def button_click(row, col):
 
     tiles_left -= 1
     press_surrounding_tiles(row, col)
-    if tiles_left <= 0:
-        game_active = False
-        play_again = messagebox.askyesno("Win!", "You win! Would you like to play again?")
-        if play_again:
-            restart_game()
-        return
+    if not no_check:
+        check()
 
 
 def init_draw_grid(grid_frame: tk.Frame, to_draw):
@@ -358,7 +375,7 @@ def init_draw_grid(grid_frame: tk.Frame, to_draw):
     for row in range(len(to_draw)):
         for col in range(len(to_draw[0])):
             image = icons[to_draw[row][col]]
-            btn = tk.Button(grid_frame, image=image, relief="flat", borderwidth=0, highlightthickness=0, command=lambda r=row, c=col: button_click(r, c))
+            btn = tk.Button(grid_frame, image=image, relief="flat", borderwidth=0, highlightthickness=0, command=lambda r=row, c=col: button_click(r, c, False))
             btn.image = image
             btn.bind("<ButtonRelease-3>", lambda event, r=row, c=col: btn_right_click(event, r, c))
             btn.bind("<ButtonRelease-2>", lambda event, r=row, c=col: btn_right_click(event, r, c)) # heard it will also be like this for specific users
